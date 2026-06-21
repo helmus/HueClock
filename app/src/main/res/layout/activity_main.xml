@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp"
+        android:focusable="true"
+        android:focusableInTouchMode="true">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="1. Bridge"
+            android:textStyle="bold"
+            android:paddingTop="8dp" />
+
+        <EditText
+            android:id="@+id/etBridgeIp"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Bridge IP (e.g. 192.168.50.200)"
+            android:inputType="text" />
+
+        <Button
+            android:id="@+id/btnSaveIp"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Save IP" />
+
+        <Button
+            android:id="@+id/btnAuth"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Authenticate (press link button first)" />
+
+        <TextView
+            android:id="@+id/tvAuthStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Not authenticated"
+            android:paddingBottom="8dp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="2. Automations"
+            android:textStyle="bold"
+            android:paddingTop="8dp" />
+
+        <Button
+            android:id="@+id/btnPickWake"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Pick wake-up automation" />
+
+        <TextView
+            android:id="@+id/tvWake"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Wake-up: (none)" />
+
+        <Button
+            android:id="@+id/btnPickMotion"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Pick motion automation (optional)" />
+
+        <TextView
+            android:id="@+id/tvMotion"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Motion: (none)"
+            android:paddingBottom="8dp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="3. Timing"
+            android:textStyle="bold"
+            android:paddingTop="8dp" />
+
+        <Button
+            android:id="@+id/btnCaptureTime"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Capture time" />
+
+        <TextView
+            android:id="@+id/tvCaptureTime"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Capture at: 03:00" />
+
+        <EditText
+            android:id="@+id/etLead"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Wake-up lead minutes (alarm − lead)"
+            android:inputType="number" />
+
+        <EditText
+            android:id="@+id/etOffset"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Motion offset minutes (alarm + offset)"
+            android:inputType="number" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="4. Run"
+            android:textStyle="bold"
+            android:paddingTop="8dp" />
+
+        <Button
+            android:id="@+id/btnEnable"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Enable daily sync" />
+
+        <Button
+            android:id="@+id/btnSyncNow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Sync now" />
+
+        <TextView
+            android:id="@+id/tvStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text=""
+            android:paddingTop="12dp" />
+    </LinearLayout>
+</ScrollView>

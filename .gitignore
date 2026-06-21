@@ -1,0 +1,16 @@
+# Build output
+.gradle/
+build/
+.kotlin/
+
+# Secrets / generated credentials
+hue.properties
+hue_cert.pem
+hue.pin
+
+# Local machine config
+local.properties
+
+# IDE
+.idea/
+*.iml
