@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fillViewport="true">
@@ -16,7 +17,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/app_name"
-            android:textSize="22sp"
+            android:textSize="26sp"
             android:textStyle="bold"
             android:paddingBottom="8dp" />
 
@@ -25,7 +26,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="No runs yet"
-            android:paddingBottom="6dp" />
+            android:paddingBottom="4dp" />
 
         <TextView
             android:id="@+id/tvStatus"
@@ -33,7 +34,7 @@
             android:layout_height="wrap_content"
             android:text=""
             android:textStyle="italic"
-            android:paddingBottom="12dp" />
+            android:paddingBottom="4dp" />
 
         <TextView
             android:id="@+id/tvNextAlarm"
@@ -42,150 +43,275 @@
             android:text="Next phone alarm: —"
             android:textStyle="bold"
             android:textSize="16sp"
-            android:paddingBottom="8dp" />
+            android:paddingBottom="12dp" />
 
-        <!-- Run -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Daily alarm sync"
-            android:textStyle="bold"
-            android:paddingTop="8dp" />
-
-        <Button
-            android:id="@+id/btnEnable"
+        <!-- Daily alarm sync -->
+        <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Enable daily sync" />
+            android:layout_marginBottom="12dp"
+            app:cardCornerRadius="20dp"
+            app:cardElevation="0dp"
+            app:cardBackgroundColor="@color/surface">
 
-        <Button
-            android:id="@+id/btnSyncNow"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Sync now" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
 
-        <!-- Automations -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Automations"
-            android:textStyle="bold"
-            android:paddingTop="16dp" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
 
-        <Button
-            android:id="@+id/btnPickWake"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Pick wake-up automation" />
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Daily alarm sync"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
 
-        <TextView
-            android:id="@+id/tvWake"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Wake-up: (none)" />
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/swEnable"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" />
+                </LinearLayout>
 
-        <Button
-            android:id="@+id/btnPickMotion"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Pick motion automation" />
+                <LinearLayout
+                    android:id="@+id/rowCaptureTime"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:background="?attr/selectableItemBackground"
+                    android:paddingVertical="12dp">
 
-        <TextView
-            android:id="@+id/tvMotion"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Motion: (none)" />
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Capture time" />
 
-        <!-- Timing -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Timing"
-            android:textStyle="bold"
-            android:paddingTop="16dp" />
+                    <TextView
+                        android:id="@+id/tvCaptureTime"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="03:00"
+                        android:textColor="@color/accent"
+                        android:textStyle="bold" />
+                </LinearLayout>
 
-        <Button
-            android:id="@+id/btnCaptureTime"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Capture time" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Wake-up lead (minutes before alarm)"
+                    android:paddingTop="8dp"
+                    android:textSize="13sp" />
 
-        <TextView
-            android:id="@+id/tvCaptureTime"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Capture at: 03:00" />
+                <EditText
+                    android:id="@+id/etLead"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="number" />
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Wake-up lead (minutes before alarm)"
-            android:paddingTop="8dp" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Motion offset (minutes after alarm)"
+                    android:paddingTop="8dp"
+                    android:textSize="13sp" />
 
-        <EditText
-            android:id="@+id/etLead"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="Wake-up lead minutes (alarm − lead)"
-            android:inputType="number" />
+                <EditText
+                    android:id="@+id/etOffset"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="number" />
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Motion offset (minutes after alarm)"
-            android:paddingTop="8dp" />
-
-        <EditText
-            android:id="@+id/etOffset"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="Motion offset minutes (alarm + offset)"
-            android:inputType="number" />
+                <Button
+                    android:id="@+id/btnSyncNow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="Sync now" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
 
         <!-- Turn motion on (daily) -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Turn motion on (daily)"
-            android:textStyle="bold"
-            android:paddingTop="16dp" />
-
-        <Button
-            android:id="@+id/btnMotionOnTime"
+        <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Motion-on time" />
+            android:layout_marginBottom="12dp"
+            app:cardCornerRadius="20dp"
+            app:cardElevation="0dp"
+            app:cardBackgroundColor="@color/surface">
 
-        <TextView
-            android:id="@+id/tvMotionOnTime"
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Turn motion on (daily)"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/swMotionOn"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/rowMotionOnTime"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:background="?attr/selectableItemBackground"
+                    android:paddingVertical="12dp">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Time" />
+
+                    <TextView
+                        android:id="@+id/tvMotionOnTime"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="10:00"
+                        android:textColor="@color/accent"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Automations -->
+        <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Motion on at: 10:00" />
+            android:layout_marginBottom="12dp"
+            app:cardCornerRadius="20dp"
+            app:cardElevation="0dp"
+            app:cardBackgroundColor="@color/surface">
 
-        <Button
-            android:id="@+id/btnMotionOnToggle"
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Automations"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    android:paddingBottom="4dp" />
+
+                <LinearLayout
+                    android:id="@+id/rowWake"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:background="?attr/selectableItemBackground"
+                    android:paddingVertical="12dp">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Wake-up" />
+
+                    <TextView
+                        android:id="@+id/tvWake"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="(none)"
+                        android:textColor="@color/accent" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/rowMotion"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:background="?attr/selectableItemBackground"
+                    android:paddingVertical="12dp">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Motion" />
+
+                    <TextView
+                        android:id="@+id/tvMotion"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="(none)"
+                        android:textColor="@color/accent" />
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Bridge -->
+        <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Enable motion-on" />
+            app:cardCornerRadius="20dp"
+            app:cardElevation="0dp"
+            app:cardBackgroundColor="@color/surface">
 
-        <!-- Bridge setup (auth lives on its own screen) -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Bridge"
-            android:textStyle="bold"
-            android:paddingTop="16dp" />
+            <LinearLayout
+                android:id="@+id/rowBridge"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:clickable="true"
+                android:focusable="true"
+                android:background="?attr/selectableItemBackground"
+                android:padding="16dp">
 
-        <TextView
-            android:id="@+id/tvBridgeStatus"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Bridge: not set up" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Bridge setup"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
 
-        <Button
-            android:id="@+id/btnBridgeSetup"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Bridge setup" />
+                <TextView
+                    android:id="@+id/tvBridgeStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Bridge: not set up"
+                    android:textSize="13sp"
+                    android:paddingTop="2dp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
     </LinearLayout>
 </ScrollView>

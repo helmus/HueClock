@@ -26,6 +26,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var prefs: Prefs
     private val json = Json { ignoreUnknownKeys = true }
 
+    /** True while we set switch state programmatically, so listeners don't fire. */
+    private var bindingSwitches = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
@@ -49,16 +52,22 @@ class MainActivity : AppCompatActivity() {
 
         restoreUi()
 
-        binding.btnBridgeSetup.setOnClickListener {
+        binding.rowBridge.setOnClickListener {
             startActivity(android.content.Intent(this, BridgeActivity::class.java))
         }
-        binding.btnPickWake.setOnClickListener { pickAutomation(forMotion = false) }
-        binding.btnPickMotion.setOnClickListener { pickAutomation(forMotion = true) }
-        binding.btnCaptureTime.setOnClickListener { pickCaptureTime() }
-        binding.btnEnable.setOnClickListener { toggleEnable() }
+        binding.rowWake.setOnClickListener { pickAutomation(forMotion = false) }
+        binding.rowMotion.setOnClickListener { pickAutomation(forMotion = true) }
+        binding.rowCaptureTime.setOnClickListener { pickCaptureTime() }
+        binding.rowMotionOnTime.setOnClickListener { pickMotionOnTime() }
         binding.btnSyncNow.setOnClickListener { syncNow() }
-        binding.btnMotionOnTime.setOnClickListener { pickMotionOnTime() }
-        binding.btnMotionOnToggle.setOnClickListener { toggleMotionOn() }
+
+        // Switches (listeners attached after restoreUi so initial state doesn't trigger them).
+        binding.swEnable.setOnCheckedChangeListener { _, checked ->
+            if (!bindingSwitches) onSyncSwitch(checked)
+        }
+        binding.swMotionOn.setOnCheckedChangeListener { _, checked ->
+            if (!bindingSwitches) onMotionOnSwitch(checked)
+        }
 
         refreshNextAlarm()
     }
@@ -104,12 +113,14 @@ class MainActivity : AppCompatActivity() {
     private fun restoreUi() {
         binding.etLead.setText(prefs.leadMinutes.toString())
         binding.etOffset.setText(prefs.motionOffset.toString())
-        binding.tvWake.text = "Wake-up: ${prefs.wakeName ?: "(none)"}"
-        binding.tvMotion.text = "Motion: ${prefs.motionName ?: "(none)"}"
-        binding.tvCaptureTime.text = "Capture at: %02d:%02d".format(prefs.captureHour, prefs.captureMinute)
-        binding.tvMotionOnTime.text = "Motion on at: %02d:%02d".format(prefs.motionOnHour, prefs.motionOnMinute)
-        updateEnableButton()
-        updateMotionOnButton()
+        binding.tvWake.text = prefs.wakeName ?: "(none)"
+        binding.tvMotion.text = prefs.motionName ?: "(none)"
+        binding.tvCaptureTime.text = "%02d:%02d".format(prefs.captureHour, prefs.captureMinute)
+        binding.tvMotionOnTime.text = "%02d:%02d".format(prefs.motionOnHour, prefs.motionOnMinute)
+        bindingSwitches = true
+        binding.swEnable.isChecked = prefs.enabled
+        binding.swMotionOn.isChecked = prefs.motionOnEnabled
+        bindingSwitches = false
     }
 
 
@@ -120,18 +131,23 @@ class MainActivity : AppCompatActivity() {
         status("Loading automations…")
         Thread {
             try {
-                val items = fetchAutomations(ip, key)
+                val items = fetchAutomations(ip, key, motionOnly = forMotion)
                 runOnUiThread {
+                    status("")
+                    if (items.isEmpty()) {
+                        status(if (forMotion) "No motion automations found" else "No automations found")
+                        return@runOnUiThread
+                    }
                     AlertDialog.Builder(this)
                         .setTitle(if (forMotion) "Pick motion automation" else "Pick wake-up automation")
                         .setItems(items.map { it.second }.toTypedArray()) { _, which ->
                             val (id, name) = items[which]
                             if (forMotion) {
                                 prefs.motionId = id; prefs.motionName = name
-                                binding.tvMotion.text = "Motion: $name"
+                                binding.tvMotion.text = name
                             } else {
                                 prefs.wakeId = id; prefs.wakeName = name
-                                binding.tvWake.text = "Wake-up: $name"
+                                binding.tvWake.text = name
                             }
                             status("Selected: $name")
                         }
@@ -143,21 +159,24 @@ class MainActivity : AppCompatActivity() {
         }.start()
     }
 
-    private fun fetchAutomations(ip: String, key: String): List<Pair<String, String>> {
+    private fun fetchAutomations(ip: String, key: String, motionOnly: Boolean): List<Pair<String, String>> {
         val client = HueClient(ip, key, prefs)
         val data = (json.parseToJsonElement(client.listAutomations()) as JsonObject)["data"]
             ?.jsonArray ?: return emptyList()
-        return data.map { it as JsonObject }.map { obj ->
-            val id = obj["id"]!!.jsonPrimitive.content
-            val name = obj["metadata"]?.jsonObject?.get("name")?.jsonPrimitive?.content ?: "(unnamed)"
-            id to name
-        }
+        return data.map { it as JsonObject }
+            // Motion automations are the ones whose configuration has a "motion" block.
+            .filter { !motionOnly || (it["configuration"] as? JsonObject)?.containsKey("motion") == true }
+            .map { obj ->
+                val id = obj["id"]!!.jsonPrimitive.content
+                val name = obj["metadata"]?.jsonObject?.get("name")?.jsonPrimitive?.content ?: "(unnamed)"
+                id to name
+            }
     }
 
     private fun pickCaptureTime() {
         TimePickerDialog(this, { _, h, m ->
             prefs.captureHour = h; prefs.captureMinute = m
-            binding.tvCaptureTime.text = "Capture at: %02d:%02d".format(h, m)
+            binding.tvCaptureTime.text = "%02d:%02d".format(h, m)
             // Re-arm at the new time if the daily sync is already on.
             if (prefs.enabled) {
                 AlarmScheduler.scheduleCapture(this)
@@ -169,7 +188,7 @@ class MainActivity : AppCompatActivity() {
     private fun pickMotionOnTime() {
         TimePickerDialog(this, { _, h, m ->
             prefs.motionOnHour = h; prefs.motionOnMinute = m
-            binding.tvMotionOnTime.text = "Motion on at: %02d:%02d".format(h, m)
+            binding.tvMotionOnTime.text = "%02d:%02d".format(h, m)
             if (prefs.motionOnEnabled) {
                 AlarmScheduler.scheduleMotionOn(this)
                 status("Re-armed motion-on for %02d:%02d".format(h, m))
@@ -182,45 +201,40 @@ class MainActivity : AppCompatActivity() {
         binding.etOffset.text.toString().toIntOrNull()?.let { prefs.motionOffset = it }
     }
 
-    private fun toggleEnable() {
-        if (prefs.enabled) {
+    private fun onSyncSwitch(on: Boolean) {
+        if (!on) {
             AlarmScheduler.cancelCapture(this)
             prefs.enabled = false
-            updateEnableButton()
             status("Daily sync disabled")
             return
         }
         persistTimingFields()
-        if (!requireExactAlarm()) return
+        if (!requireExactAlarm()) { revertSwitch(binding.swEnable, false); return }
         AlarmScheduler.scheduleCapture(this)
         prefs.enabled = true
-        updateEnableButton()
         status("Daily sync enabled for %02d:%02d".format(prefs.captureHour, prefs.captureMinute))
     }
 
-    private fun updateEnableButton() {
-        binding.btnEnable.text = if (prefs.enabled) "Disable daily sync" else "Enable daily sync"
-    }
-
-    private fun toggleMotionOn() {
-        if (prefs.motionOnEnabled) {
+    private fun onMotionOnSwitch(on: Boolean) {
+        if (!on) {
             AlarmScheduler.cancelMotionOn(this)
             prefs.motionOnEnabled = false
-            updateMotionOnButton()
             status("Motion-on disabled")
             return
         }
-        if (prefs.motionId == null) { status("Pick a motion automation first"); return }
-        if (!requireExactAlarm()) return
+        if (prefs.motionId == null) {
+            status("Pick a motion automation first"); revertSwitch(binding.swMotionOn, false); return
+        }
+        if (!requireExactAlarm()) { revertSwitch(binding.swMotionOn, false); return }
         AlarmScheduler.scheduleMotionOn(this)
         prefs.motionOnEnabled = true
-        updateMotionOnButton()
         status("Motion-on enabled for %02d:%02d".format(prefs.motionOnHour, prefs.motionOnMinute))
     }
 
-    private fun updateMotionOnButton() {
-        binding.btnMotionOnToggle.text =
-            if (prefs.motionOnEnabled) "Disable motion-on" else "Enable motion-on"
+    private fun revertSwitch(sw: com.google.android.material.materialswitch.MaterialSwitch, value: Boolean) {
+        bindingSwitches = true
+        sw.isChecked = value
+        bindingSwitches = false
     }
 
     /** Ensures exact-alarm permission; if missing, opens the settings screen and returns false. */

@@ -3,7 +3,7 @@ package hue
 /** Static configuration shared by all platforms. */
 object HueConfig {
     /** devicetype sent during v1 auth: "<app_name>#<instance_name>". */
-    const val DEVICE_TYPE = "hue_proto#willem"
+    const val DEVICE_TYPE = "hueclock#android"
 }
 
 /** Transport mode. REMOTE (cloud OAuth) is deferred — see HueModeInterceptor. */

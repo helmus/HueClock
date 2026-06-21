@@ -1,0 +1,12 @@
+<resources>
+    <color name="primary">#3949AB</color>        <!-- indigo 600 -->
+    <color name="primary_dark">#283593</color>   <!-- indigo 800 -->
+    <color name="on_primary">#FFFFFF</color>
+
+    <!-- Dark Material 3 palette (matches the reference UI) -->
+    <color name="bg">#0E1330</color>          <!-- deep navy background -->
+    <color name="surface">#1A2142</color>     <!-- card/elevated surface -->
+    <color name="accent">#3B6FF6</color>      <!-- blue (buttons, toggles) -->
+
+    <color name="ic_launcher_background">#00000000</color>   <!-- transparent: image is already circular -->
+</resources>
