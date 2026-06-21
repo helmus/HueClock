@@ -9,33 +9,46 @@ import java.util.Calendar
 
 object AlarmScheduler {
     const val ACTION_CAPTURE = "com.example.huealarm.CAPTURE"
-    private const val REQUEST_CODE = 1001
+    const val ACTION_MOTION_ON = "com.example.huealarm.MOTION_ON"
+    private const val REQ_CAPTURE = 1001
+    private const val REQ_MOTION_ON = 1002
 
     fun canScheduleExact(context: Context): Boolean {
         val am = context.getSystemService(AlarmManager::class.java)
         return Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()
     }
 
-    fun schedule(context: Context) {
-        if (!canScheduleExact(context)) return
+    fun scheduleCapture(context: Context) {
         val prefs = Prefs(context)
-        val am = context.getSystemService(AlarmManager::class.java)
-        am.setExactAndAllowWhileIdle(
+        schedule(context, ACTION_CAPTURE, REQ_CAPTURE, prefs.captureHour, prefs.captureMinute)
+    }
+
+    fun scheduleMotionOn(context: Context) {
+        val prefs = Prefs(context)
+        schedule(context, ACTION_MOTION_ON, REQ_MOTION_ON, prefs.motionOnHour, prefs.motionOnMinute)
+    }
+
+    fun cancelCapture(context: Context) = cancel(context, ACTION_CAPTURE, REQ_CAPTURE)
+    fun cancelMotionOn(context: Context) = cancel(context, ACTION_MOTION_ON, REQ_MOTION_ON)
+
+    private fun schedule(context: Context, action: String, reqCode: Int, hour: Int, minute: Int) {
+        if (!canScheduleExact(context)) return
+        context.getSystemService(AlarmManager::class.java).setExactAndAllowWhileIdle(
             AlarmManager.RTC_WAKEUP,
-            nextTrigger(prefs.captureHour, prefs.captureMinute),
-            pendingIntent(context),
+            nextTrigger(hour, minute),
+            pendingIntent(context, action, reqCode),
         )
     }
 
-    fun cancel(context: Context) {
-        context.getSystemService(AlarmManager::class.java).cancel(pendingIntent(context))
+    private fun cancel(context: Context, action: String, reqCode: Int) {
+        context.getSystemService(AlarmManager::class.java).cancel(pendingIntent(context, action, reqCode))
     }
 
-    private fun pendingIntent(context: Context): PendingIntent {
-        val intent = Intent(context, AlarmReceiverNew::class.java).setAction(ACTION_CAPTURE)
+    private fun pendingIntent(context: Context, action: String, reqCode: Int): PendingIntent {
+        val intent = Intent(context, AlarmReceiverNew::class.java).setAction(action)
         return PendingIntent.getBroadcast(
             context,
-            REQUEST_CODE,
+            reqCode,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )

@@ -56,6 +56,43 @@ class Prefs(context: Context) : CertPinStore {
         get() = sp.getBoolean("sync_enabled", false)
         set(v) = sp.edit().putBoolean("sync_enabled", v).apply()
 
+    /** Whether the daily "turn motion on" alarm is armed. */
+    var motionOnEnabled: Boolean
+        get() = sp.getBoolean("motion_on_enabled", false)
+        set(v) = sp.edit().putBoolean("motion_on_enabled", v).apply()
+
+    var motionOnHour: Int
+        get() = sp.getInt("motion_on_hour", 10)
+        set(v) = sp.edit().putInt("motion_on_hour", v).apply()
+
+    var motionOnMinute: Int
+        get() = sp.getInt("motion_on_minute", 0)
+        set(v) = sp.edit().putInt("motion_on_minute", v).apply()
+
+    /** Last sync run (scheduled or on-demand), for the top log line. */
+    fun saveLastRun(r: SyncResult) {
+        sp.edit()
+            .putLong("last_run_time", r.timestamp)
+            .putString("last_run_source", r.source)
+            .putString("last_run_message", r.message)
+            .putBoolean("last_run_changed", r.changed)
+            .putBoolean("last_run_ok", r.ok)
+            .apply()
+    }
+
+    val lastRun: SyncResult?
+        get() {
+            val t = sp.getLong("last_run_time", 0L)
+            if (t == 0L) return null
+            return SyncResult(
+                t,
+                sp.getString("last_run_source", "") ?: "",
+                sp.getString("last_run_message", "") ?: "",
+                sp.getBoolean("last_run_changed", false),
+                sp.getBoolean("last_run_ok", true),
+            )
+        }
+
     // CertPinStore (trust-on-first-use)
     override fun loadPin(): String? = sp.getString("cert_pin", null)
     override fun savePin(sha256Base64: String) {

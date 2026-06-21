@@ -5,42 +5,112 @@ import android.content.Context
 import hue.HueClient
 import java.util.Calendar
 
+/** Outcome of a sync run, recorded so the UI can show the last decision. */
+data class SyncResult(
+    val timestamp: Long,
+    val source: String,   // "Scheduled" or "On-demand"
+    val message: String,
+    val changed: Boolean,  // true if any bridge value actually changed
+    val ok: Boolean,       // false on error
+)
+
 /** Shared sync routine used by both the foreground service and the "Sync now" button. */
 object SyncLogic {
 
-    /** Reads the phone's next alarm and writes derived times into the chosen Hue automations. */
-    fun run(context: Context): String {
+    /**
+     * Syncs the chosen Hue automations to the phone's next alarm and records the result:
+     *  - No alarm  → disable the wake-up and motion automations.
+     *  - Alarm set → enable them and set their times (wake-up = alarm − lead,
+     *    motion slot[0] = alarm + offset).
+     */
+    fun run(context: Context, source: String): SyncResult {
         val prefs = Prefs(context)
-        val ip = prefs.bridgeIp ?: return "No bridge IP set"
-        val key = prefs.appKey ?: return "Not authenticated"
+        val result = try {
+            doRun(prefs, context, source)
+        } catch (e: Exception) {
+            SyncResult(now(), source, "error: ${e.message}", changed = false, ok = false)
+        }
+        prefs.saveLastRun(result)
+        return result
+    }
 
-        val am = context.getSystemService(AlarmManager::class.java)
-        val info = am.nextAlarmClock ?: return "No alarm set on phone — nothing to sync"
+    private fun doRun(prefs: Prefs, context: Context, source: String): SyncResult {
+        val ip = prefs.bridgeIp ?: return SyncResult(now(), source, "No bridge IP set", false, false)
+        val key = prefs.appKey ?: return SyncResult(now(), source, "Not authenticated", false, false)
+        if (prefs.wakeId == null && prefs.motionId == null) {
+            return SyncResult(now(), source, "No target automation selected", false, false)
+        }
+
+        val client = HueClient(ip, key, prefs)
+        val info = context.getSystemService(AlarmManager::class.java).nextAlarmClock
+
+        if (info == null) {
+            var changed = false
+            prefs.wakeId?.let { id ->
+                if (client.isBehaviorEnabled(id) == true) changed = true
+                client.setBehaviorEnabled(id, false)
+            }
+            prefs.motionId?.let { id ->
+                if (client.isMotionAreaEnabled(id) == true) changed = true
+                client.setMotionAreaEnabled(id, false)
+            }
+            return SyncResult(now(), source, "No alarm — disabled wake-up & motion", changed, true)
+        }
 
         val cal = Calendar.getInstance().apply { timeInMillis = info.triggerTime }
         val ah = cal.get(Calendar.HOUR_OF_DAY)
         val am0 = cal.get(Calendar.MINUTE)
-
-        val client = HueClient(ip, key, prefs)
         val results = mutableListOf<String>()
+        var changed = false
 
         prefs.wakeId?.let { id ->
             val (h, m) = addMinutes(ah, am0, -prefs.leadMinutes)
+            if (client.getBehaviorTimeAt(id, HueClient.WAKE_UP_TIME_PATH) != (h to m) ||
+                client.isBehaviorEnabled(id) != true
+            ) changed = true
+            client.setBehaviorEnabled(id, true)
             client.setWakeUpTime(id, h, m)
-            results += "wake-up → %02d:%02d".format(h, m)
+            results += "wake-up on → %02d:%02d".format(h, m)
         }
         prefs.motionId?.let { id ->
             val (h, m) = addMinutes(ah, am0, prefs.motionOffset)
+            if (client.getBehaviorTimeAt(id, HueClient.motionSlotTimePath(0)) != (h to m) ||
+                client.isMotionAreaEnabled(id) != true
+            ) changed = true
+            client.setMotionAreaEnabled(id, true)
             client.setMotionSlotTime(id, 0, h, m)
-            results += "motion slot0 → %02d:%02d".format(h, m)
+            results += "motion on, slot0 → %02d:%02d".format(h, m)
         }
 
-        if (results.isEmpty()) return "No target automation selected"
-        return "alarm %02d:%02d → ".format(ah, am0) + results.joinToString(", ")
+        return SyncResult(
+            now(), source,
+            "alarm %02d:%02d → ".format(ah, am0) + results.joinToString(", "),
+            changed, true,
+        )
+    }
+
+    /** Turns the chosen motion automation on (used by the scheduled "motion on" alarm). */
+    fun enableMotion(context: Context, source: String): SyncResult {
+        val prefs = Prefs(context)
+        val result = try {
+            val ip = prefs.bridgeIp ?: throw IllegalStateException("No bridge IP set")
+            val key = prefs.appKey ?: throw IllegalStateException("Not authenticated")
+            val id = prefs.motionId ?: throw IllegalStateException("No motion automation selected")
+            val client = HueClient(ip, key, prefs)
+            val changed = client.isMotionAreaEnabled(id) != true
+            client.setMotionAreaEnabled(id, true)
+            SyncResult(now(), source, "Motion turned on", changed, true)
+        } catch (e: Exception) {
+            SyncResult(now(), source, e.message ?: "error", changed = false, ok = false)
+        }
+        prefs.saveLastRun(result)
+        return result
     }
 
     fun addMinutes(h: Int, m: Int, delta: Int): Pair<Int, Int> {
         val t = (((h * 60 + m + delta) % 1440) + 1440) % 1440
         return t / 60 to t % 60
     }
+
+    private fun now() = System.currentTimeMillis()
 }

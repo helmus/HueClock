@@ -49,16 +49,16 @@ class MainActivity : AppCompatActivity() {
 
         restoreUi()
 
-        binding.btnSaveIp.setOnClickListener {
-            prefs.bridgeIp = binding.etBridgeIp.text.toString().trim()
-            status("Saved bridge IP: ${prefs.bridgeIp}")
+        binding.btnBridgeSetup.setOnClickListener {
+            startActivity(android.content.Intent(this, BridgeActivity::class.java))
         }
-        binding.btnAuth.setOnClickListener { authenticate() }
         binding.btnPickWake.setOnClickListener { pickAutomation(forMotion = false) }
         binding.btnPickMotion.setOnClickListener { pickAutomation(forMotion = true) }
         binding.btnCaptureTime.setOnClickListener { pickCaptureTime() }
         binding.btnEnable.setOnClickListener { toggleEnable() }
         binding.btnSyncNow.setOnClickListener { syncNow() }
+        binding.btnMotionOnTime.setOnClickListener { pickMotionOnTime() }
+        binding.btnMotionOnToggle.setOnClickListener { toggleMotionOn() }
 
         refreshNextAlarm()
     }
@@ -66,6 +66,29 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         refreshNextAlarm()
+        refreshLastRun()
+        // Reflect bridge auth state (it may have changed on the Bridge setup screen).
+        binding.tvBridgeStatus.text =
+            if (prefs.appKey != null) "Bridge: connected (${prefs.bridgeIp})" else "Bridge: not set up"
+    }
+
+    private fun refreshLastRun() {
+        val r = prefs.lastRun
+        if (r == null) {
+            binding.tvLastRun.text = "No runs yet"
+            binding.tvLastRun.setTextColor(0xFF9E9E9E.toInt())
+            return
+        }
+        val fmt = java.text.SimpleDateFormat("EEE HH:mm", java.util.Locale.getDefault())
+        val tag = if (r.changed) " ✓ changed" else ""
+        binding.tvLastRun.text = "Last run (${r.source}) ${fmt.format(java.util.Date(r.timestamp))}: ${r.message}$tag"
+        binding.tvLastRun.setTextColor(
+            when {
+                !r.ok -> 0xFFC62828.toInt()      // red on error
+                r.changed -> 0xFF2E7D32.toInt()  // green when values changed
+                else -> 0xFF9E9E9E.toInt()       // grey for no-op
+            }
+        )
     }
 
     private fun refreshNextAlarm() {
@@ -79,34 +102,16 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun restoreUi() {
-        binding.etBridgeIp.setText(prefs.bridgeIp ?: "")
         binding.etLead.setText(prefs.leadMinutes.toString())
         binding.etOffset.setText(prefs.motionOffset.toString())
-        binding.tvAuthStatus.text = if (prefs.appKey != null) "Authenticated" else "Not authenticated"
         binding.tvWake.text = "Wake-up: ${prefs.wakeName ?: "(none)"}"
         binding.tvMotion.text = "Motion: ${prefs.motionName ?: "(none)"}"
         binding.tvCaptureTime.text = "Capture at: %02d:%02d".format(prefs.captureHour, prefs.captureMinute)
+        binding.tvMotionOnTime.text = "Motion on at: %02d:%02d".format(prefs.motionOnHour, prefs.motionOnMinute)
         updateEnableButton()
+        updateMotionOnButton()
     }
 
-    private fun authenticate() {
-        val ip = prefs.bridgeIp
-        if (ip.isNullOrBlank()) { status("Set the bridge IP first"); return }
-        status("Press the bridge link button now — waiting up to 30s…")
-        Thread {
-            try {
-                val creds = HueClient(ip, null, prefs).authenticate { msg -> runOnUiThread { status(msg) } }
-                prefs.appKey = creds.appKey
-                prefs.clientKey = creds.clientKey
-                runOnUiThread {
-                    binding.tvAuthStatus.text = "Authenticated"
-                    status("Authenticated and certificate pinned.")
-                }
-            } catch (e: Exception) {
-                runOnUiThread { status("Auth failed: ${e.message}") }
-            }
-        }.start()
-    }
 
     private fun pickAutomation(forMotion: Boolean) {
         val ip = prefs.bridgeIp
@@ -155,10 +160,21 @@ class MainActivity : AppCompatActivity() {
             binding.tvCaptureTime.text = "Capture at: %02d:%02d".format(h, m)
             // Re-arm at the new time if the daily sync is already on.
             if (prefs.enabled) {
-                AlarmScheduler.schedule(this)
+                AlarmScheduler.scheduleCapture(this)
                 status("Re-armed daily sync for %02d:%02d".format(h, m))
             }
         }, prefs.captureHour, prefs.captureMinute, true).show()
+    }
+
+    private fun pickMotionOnTime() {
+        TimePickerDialog(this, { _, h, m ->
+            prefs.motionOnHour = h; prefs.motionOnMinute = m
+            binding.tvMotionOnTime.text = "Motion on at: %02d:%02d".format(h, m)
+            if (prefs.motionOnEnabled) {
+                AlarmScheduler.scheduleMotionOn(this)
+                status("Re-armed motion-on for %02d:%02d".format(h, m))
+            }
+        }, prefs.motionOnHour, prefs.motionOnMinute, true).show()
     }
 
     private fun persistTimingFields() {
@@ -168,21 +184,15 @@ class MainActivity : AppCompatActivity() {
 
     private fun toggleEnable() {
         if (prefs.enabled) {
-            AlarmScheduler.cancel(this)
+            AlarmScheduler.cancelCapture(this)
             prefs.enabled = false
             updateEnableButton()
             status("Daily sync disabled")
             return
         }
         persistTimingFields()
-        if (!AlarmScheduler.canScheduleExact(this)) {
-            status("Grant 'Alarms & reminders', then tap Enable again")
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                startActivity(android.content.Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM))
-            }
-            return
-        }
-        AlarmScheduler.schedule(this)
+        if (!requireExactAlarm()) return
+        AlarmScheduler.scheduleCapture(this)
         prefs.enabled = true
         updateEnableButton()
         status("Daily sync enabled for %02d:%02d".format(prefs.captureHour, prefs.captureMinute))
@@ -192,16 +202,46 @@ class MainActivity : AppCompatActivity() {
         binding.btnEnable.text = if (prefs.enabled) "Disable daily sync" else "Enable daily sync"
     }
 
+    private fun toggleMotionOn() {
+        if (prefs.motionOnEnabled) {
+            AlarmScheduler.cancelMotionOn(this)
+            prefs.motionOnEnabled = false
+            updateMotionOnButton()
+            status("Motion-on disabled")
+            return
+        }
+        if (prefs.motionId == null) { status("Pick a motion automation first"); return }
+        if (!requireExactAlarm()) return
+        AlarmScheduler.scheduleMotionOn(this)
+        prefs.motionOnEnabled = true
+        updateMotionOnButton()
+        status("Motion-on enabled for %02d:%02d".format(prefs.motionOnHour, prefs.motionOnMinute))
+    }
+
+    private fun updateMotionOnButton() {
+        binding.btnMotionOnToggle.text =
+            if (prefs.motionOnEnabled) "Disable motion-on" else "Enable motion-on"
+    }
+
+    /** Ensures exact-alarm permission; if missing, opens the settings screen and returns false. */
+    private fun requireExactAlarm(): Boolean {
+        if (AlarmScheduler.canScheduleExact(this)) return true
+        status("Grant 'Alarms & reminders', then tap again")
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            startActivity(android.content.Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM))
+        }
+        return false
+    }
+
     private fun syncNow() {
         persistTimingFields()
         status("Syncing…")
         Thread {
-            val result = try {
-                SyncLogic.run(applicationContext)
-            } catch (e: Exception) {
-                "error: ${e.message}"
+            val result = SyncLogic.run(applicationContext, "On-demand")
+            runOnUiThread {
+                status(result.message)
+                refreshLastRun()
             }
-            runOnUiThread { status(result) }
         }.start()
     }
 

@@ -20,11 +20,14 @@ class SyncService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val op = intent?.getStringExtra(EXTRA_OP) ?: OP_SYNC
+        val label = if (op == OP_MOTION_ON) "Turning motion on…" else "Syncing phone alarm to Hue…"
+
         createChannel()
         ServiceCompat.startForeground(
             this,
             NOTIF_ID,
-            notification("Syncing phone alarm to Hue…"),
+            notification(label),
             ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
         )
 
@@ -33,13 +36,10 @@ class SyncService : Service() {
             .apply { runCatching { acquire() } }
 
         Thread {
-            val result = try {
-                SyncLogic.run(applicationContext)
-            } catch (e: Exception) {
-                Log.e(TAG, "Hue sync failed", e)
-                "error: ${e.message}"
-            }
-            Log.i(TAG, "Sync result: $result")
+            val result =
+                if (op == OP_MOTION_ON) SyncLogic.enableMotion(applicationContext, "Scheduled")
+                else SyncLogic.run(applicationContext, "Scheduled")
+            Log.i(TAG, "$op result: ${result.message} (changed=${result.changed}, ok=${result.ok})")
             runCatching { if (wifiLock.isHeld) wifiLock.release() }
             stopSelf()
         }.start()
@@ -69,8 +69,13 @@ class SyncService : Service() {
         private const val CHANNEL_ID = "hue_sync"
         private const val NOTIF_ID = 1
 
-        fun start(context: Context) {
-            ContextCompat.startForegroundService(context, Intent(context, SyncService::class.java))
+        const val EXTRA_OP = "op"
+        const val OP_SYNC = "sync"
+        const val OP_MOTION_ON = "motion_on"
+
+        fun start(context: Context, op: String = OP_SYNC) {
+            val intent = Intent(context, SyncService::class.java).putExtra(EXTRA_OP, op)
+            ContextCompat.startForegroundService(context, intent)
         }
     }
 }

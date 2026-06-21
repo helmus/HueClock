@@ -18,6 +18,21 @@
             android:text="@string/app_name"
             android:textSize="22sp"
             android:textStyle="bold"
+            android:paddingBottom="8dp" />
+
+        <TextView
+            android:id="@+id/tvLastRun"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="No runs yet"
+            android:paddingBottom="6dp" />
+
+        <TextView
+            android:id="@+id/tvStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text=""
+            android:textStyle="italic"
             android:paddingBottom="12dp" />
 
         <TextView
@@ -27,48 +42,35 @@
             android:text="Next phone alarm: —"
             android:textStyle="bold"
             android:textSize="16sp"
-            android:paddingTop="8dp"
             android:paddingBottom="8dp" />
 
+        <!-- Run -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="1. Bridge"
+            android:text="Daily alarm sync"
             android:textStyle="bold"
             android:paddingTop="8dp" />
 
-        <EditText
-            android:id="@+id/etBridgeIp"
+        <Button
+            android:id="@+id/btnEnable"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="Bridge IP (e.g. 192.168.50.200)"
-            android:inputType="text" />
+            android:text="Enable daily sync" />
 
         <Button
-            android:id="@+id/btnSaveIp"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Save IP" />
-
-        <Button
-            android:id="@+id/btnAuth"
+            android:id="@+id/btnSyncNow"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Authenticate with bridge" />
+            android:text="Sync now" />
 
-        <TextView
-            android:id="@+id/tvAuthStatus"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Not authenticated"
-            android:paddingBottom="8dp" />
-
+        <!-- Automations -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="2. Automations"
+            android:text="Automations"
             android:textStyle="bold"
-            android:paddingTop="8dp" />
+            android:paddingTop="16dp" />
 
         <Button
             android:id="@+id/btnPickWake"
@@ -86,21 +88,21 @@
             android:id="@+id/btnPickMotion"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Pick motion automation (optional)" />
+            android:text="Pick motion automation" />
 
         <TextView
             android:id="@+id/tvMotion"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Motion: (none)"
-            android:paddingBottom="8dp" />
+            android:text="Motion: (none)" />
 
+        <!-- Timing -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="3. Timing"
+            android:text="Timing"
             android:textStyle="bold"
-            android:paddingTop="8dp" />
+            android:paddingTop="16dp" />
 
         <Button
             android:id="@+id/btnCaptureTime"
@@ -140,30 +142,50 @@
             android:hint="Motion offset minutes (alarm + offset)"
             android:inputType="number" />
 
+        <!-- Turn motion on (daily) -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="4. Run"
+            android:text="Turn motion on (daily)"
             android:textStyle="bold"
-            android:paddingTop="8dp" />
+            android:paddingTop="16dp" />
 
         <Button
-            android:id="@+id/btnEnable"
+            android:id="@+id/btnMotionOnTime"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Enable daily sync" />
-
-        <Button
-            android:id="@+id/btnSyncNow"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Sync now" />
+            android:text="Motion-on time" />
 
         <TextView
-            android:id="@+id/tvStatus"
+            android:id="@+id/tvMotionOnTime"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text=""
-            android:paddingTop="12dp" />
+            android:text="Motion on at: 10:00" />
+
+        <Button
+            android:id="@+id/btnMotionOnToggle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Enable motion-on" />
+
+        <!-- Bridge setup (auth lives on its own screen) -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Bridge"
+            android:textStyle="bold"
+            android:paddingTop="16dp" />
+
+        <TextView
+            android:id="@+id/tvBridgeStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Bridge: not set up" />
+
+        <Button
+            android:id="@+id/btnBridgeSetup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Bridge setup" />
     </LinearLayout>
 </ScrollView>
