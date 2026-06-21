@@ -1,6 +1,7 @@
 package com.example.huealarm
 
 import android.Manifest
+import android.app.AlarmManager
 import android.app.TimePickerDialog
 import android.content.pm.PackageManager
 import android.os.Build
@@ -9,6 +10,8 @@ import android.provider.Settings
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.example.huealarm.databinding.ActivityMainBinding
 import hue.HueClient
 import kotlinx.serialization.json.Json
@@ -29,6 +32,15 @@ class MainActivity : AppCompatActivity() {
         setContentView(binding.root)
         prefs = Prefs(this)
 
+        // targetSdk 35+ forces edge-to-edge; pad the content past the status/nav bars and keyboard.
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { v, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime()
+            )
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
+        }
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
@@ -45,8 +57,25 @@ class MainActivity : AppCompatActivity() {
         binding.btnPickWake.setOnClickListener { pickAutomation(forMotion = false) }
         binding.btnPickMotion.setOnClickListener { pickAutomation(forMotion = true) }
         binding.btnCaptureTime.setOnClickListener { pickCaptureTime() }
-        binding.btnEnable.setOnClickListener { enable() }
+        binding.btnEnable.setOnClickListener { toggleEnable() }
         binding.btnSyncNow.setOnClickListener { syncNow() }
+
+        refreshNextAlarm()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshNextAlarm()
+    }
+
+    private fun refreshNextAlarm() {
+        val info = getSystemService(AlarmManager::class.java).nextAlarmClock
+        binding.tvNextAlarm.text = if (info == null) {
+            "Next phone alarm: none set"
+        } else {
+            val fmt = java.text.SimpleDateFormat("EEE d MMM HH:mm", java.util.Locale.getDefault())
+            "Next phone alarm: ${fmt.format(java.util.Date(info.triggerTime))}"
+        }
     }
 
     private fun restoreUi() {
@@ -57,12 +86,13 @@ class MainActivity : AppCompatActivity() {
         binding.tvWake.text = "Wake-up: ${prefs.wakeName ?: "(none)"}"
         binding.tvMotion.text = "Motion: ${prefs.motionName ?: "(none)"}"
         binding.tvCaptureTime.text = "Capture at: %02d:%02d".format(prefs.captureHour, prefs.captureMinute)
+        updateEnableButton()
     }
 
     private fun authenticate() {
         val ip = prefs.bridgeIp
         if (ip.isNullOrBlank()) { status("Set the bridge IP first"); return }
-        status("Press the bridge link button now…")
+        status("Press the bridge link button now — waiting up to 30s…")
         Thread {
             try {
                 val creds = HueClient(ip, null, prefs).authenticate { msg -> runOnUiThread { status(msg) } }
@@ -123,6 +153,11 @@ class MainActivity : AppCompatActivity() {
         TimePickerDialog(this, { _, h, m ->
             prefs.captureHour = h; prefs.captureMinute = m
             binding.tvCaptureTime.text = "Capture at: %02d:%02d".format(h, m)
+            // Re-arm at the new time if the daily sync is already on.
+            if (prefs.enabled) {
+                AlarmScheduler.schedule(this)
+                status("Re-armed daily sync for %02d:%02d".format(h, m))
+            }
         }, prefs.captureHour, prefs.captureMinute, true).show()
     }
 
@@ -131,7 +166,14 @@ class MainActivity : AppCompatActivity() {
         binding.etOffset.text.toString().toIntOrNull()?.let { prefs.motionOffset = it }
     }
 
-    private fun enable() {
+    private fun toggleEnable() {
+        if (prefs.enabled) {
+            AlarmScheduler.cancel(this)
+            prefs.enabled = false
+            updateEnableButton()
+            status("Daily sync disabled")
+            return
+        }
         persistTimingFields()
         if (!AlarmScheduler.canScheduleExact(this)) {
             status("Grant 'Alarms & reminders', then tap Enable again")
@@ -141,7 +183,13 @@ class MainActivity : AppCompatActivity() {
             return
         }
         AlarmScheduler.schedule(this)
+        prefs.enabled = true
+        updateEnableButton()
         status("Daily sync enabled for %02d:%02d".format(prefs.captureHour, prefs.captureMinute))
+    }
+
+    private fun updateEnableButton() {
+        binding.btnEnable.text = if (prefs.enabled) "Disable daily sync" else "Enable daily sync"
     }
 
     private fun syncNow() {

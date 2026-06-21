@@ -51,6 +51,11 @@ class Prefs(context: Context) : CertPinStore {
         get() = sp.getInt("motion_offset", 30)
         set(v) = sp.edit().putInt("motion_offset", v).apply()
 
+    /** Whether the daily capture alarm is currently armed. */
+    var enabled: Boolean
+        get() = sp.getBoolean("sync_enabled", false)
+        set(v) = sp.edit().putBoolean("sync_enabled", v).apply()
+
     // CertPinStore (trust-on-first-use)
     override fun loadPin(): String? = sp.getString("cert_pin", null)
     override fun savePin(sha256Base64: String) {

@@ -15,6 +15,24 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:text="@string/app_name"
+            android:textSize="22sp"
+            android:textStyle="bold"
+            android:paddingBottom="12dp" />
+
+        <TextView
+            android:id="@+id/tvNextAlarm"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Next phone alarm: —"
+            android:textStyle="bold"
+            android:textSize="16sp"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
             android:text="1. Bridge"
             android:textStyle="bold"
             android:paddingTop="8dp" />
@@ -36,7 +54,7 @@
             android:id="@+id/btnAuth"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Authenticate (press link button first)" />
+            android:text="Authenticate with bridge" />
 
         <TextView
             android:id="@+id/tvAuthStatus"
@@ -96,12 +114,24 @@
             android:layout_height="wrap_content"
             android:text="Capture at: 03:00" />
 
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Wake-up lead (minutes before alarm)"
+            android:paddingTop="8dp" />
+
         <EditText
             android:id="@+id/etLead"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:hint="Wake-up lead minutes (alarm − lead)"
             android:inputType="number" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Motion offset (minutes after alarm)"
+            android:paddingTop="8dp" />
 
         <EditText
             android:id="@+id/etOffset"
