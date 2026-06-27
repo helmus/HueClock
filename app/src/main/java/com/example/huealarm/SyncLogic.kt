@@ -19,9 +19,13 @@ object SyncLogic {
 
     /**
      * Syncs the chosen Hue automations to the phone's next alarm and records the result:
-     *  - No alarm  → disable the wake-up and motion automations.
-     *  - Alarm set → enable them and set their times (wake-up = alarm − lead,
+     *  - No alarm (or next alarm is later than tomorrow) → disable the wake-up and motion automations.
+     *  - Alarm set for today/tomorrow → enable them and set their times (wake-up = alarm − lead,
      *    motion slot[0] = alarm + offset).
+     *
+     * The Hue automations are recurring time-of-day triggers with no notion of date, so an alarm
+     * further out than tomorrow must be ignored — otherwise we'd arm the wake-up for tomorrow
+     * morning at a time meant for a different day.
      */
     fun run(context: Context, source: String): SyncResult {
         val prefs = Prefs(context)
@@ -44,7 +48,7 @@ object SyncLogic {
         val client = HueClient(ip, key, prefs)
         val info = context.getSystemService(AlarmManager::class.java).nextAlarmClock
 
-        if (info == null) {
+        if (info == null || !isTodayOrTomorrow(info.triggerTime)) {
             var changed = false
             prefs.wakeId?.let { id ->
                 if (client.isBehaviorEnabled(id) == true) changed = true
@@ -54,7 +58,8 @@ object SyncLogic {
                 if (client.isMotionAreaEnabled(id) == true) changed = true
                 client.setMotionAreaEnabled(id, false)
             }
-            return SyncResult(now(), source, "No alarm — disabled wake-up & motion", changed, true)
+            val why = if (info == null) "No alarm" else "Next alarm is later than tomorrow"
+            return SyncResult(now(), source, "$why — disabled wake-up & motion", changed, true)
         }
 
         val cal = Calendar.getInstance().apply { timeInMillis = info.triggerTime }
@@ -105,6 +110,18 @@ object SyncLogic {
         }
         prefs.saveLastRun(result)
         return result
+    }
+
+    /** True if [triggerTime] falls today or tomorrow (i.e. before the start of the day after tomorrow). */
+    fun isTodayOrTomorrow(triggerTime: Long): Boolean {
+        val startOfDayAfterTomorrow = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+            add(Calendar.DAY_OF_MONTH, 2)
+        }
+        return triggerTime < startOfDayAfterTomorrow.timeInMillis
     }
 
     fun addMinutes(h: Int, m: Int, delta: Int): Pair<Int, Int> {

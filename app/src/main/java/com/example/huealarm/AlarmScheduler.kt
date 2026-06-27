@@ -31,6 +31,12 @@ object AlarmScheduler {
     fun cancelCapture(context: Context) = cancel(context, ACTION_CAPTURE, REQ_CAPTURE)
     fun cancelMotionOn(context: Context) = cancel(context, ACTION_MOTION_ON, REQ_MOTION_ON)
 
+    /** Epoch millis of the next scheduled daily capture (today if still ahead, else tomorrow). */
+    fun nextCaptureTime(context: Context): Long {
+        val prefs = Prefs(context)
+        return nextTrigger(prefs.captureHour, prefs.captureMinute)
+    }
+
     private fun schedule(context: Context, action: String, reqCode: Int, hour: Int, minute: Int) {
         if (!canScheduleExact(context)) return
         context.getSystemService(AlarmManager::class.java).setExactAndAllowWhileIdle(

@@ -249,6 +249,33 @@ class MainActivity : AppCompatActivity() {
 
     private fun syncNow() {
         persistTimingFields()
+        val nextAlarm = getSystemService(AlarmManager::class.java).nextAlarmClock
+        val nextCapture = AlarmScheduler.nextCaptureTime(this)
+        // If the next alarm fires before the next scheduled capture, syncing now would reconfigure
+        // the wake-up/motion automations around an imminent (possibly unintended) alarm — confirm first.
+        if (nextAlarm != null && nextAlarm.triggerTime < nextCapture) {
+            confirmSyncNow(nextAlarm.triggerTime, nextCapture)
+        } else {
+            runSync()
+        }
+    }
+
+    private fun confirmSyncNow(alarmTime: Long, captureTime: Long) {
+        val alarmFmt = java.text.SimpleDateFormat("EEE d MMM HH:mm", java.util.Locale.getDefault())
+        val captureFmt = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
+        AlertDialog.Builder(this)
+            .setTitle("Alarm before next capture")
+            .setMessage(
+                "Your next alarm (${alarmFmt.format(java.util.Date(alarmTime))}) is before the next " +
+                    "capture (${captureFmt.format(java.util.Date(captureTime))}). Syncing now will set the " +
+                    "wake-up and motion automations to this alarm. Continue?"
+            )
+            .setPositiveButton("Continue") { _, _ -> runSync() }
+            .setNegativeButton("Cancel") { _, _ -> status("Sync cancelled") }
+            .show()
+    }
+
+    private fun runSync() {
         status("Syncing…")
         Thread {
             val result = SyncLogic.run(applicationContext, "On-demand")
