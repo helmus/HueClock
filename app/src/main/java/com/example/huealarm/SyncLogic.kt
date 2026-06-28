@@ -87,9 +87,10 @@ object SyncLogic {
             results += "motion on, slot0 → %02d:%02d".format(h, m)
         }
 
+        val alarmFmt = java.text.SimpleDateFormat("EEE d MMM HH:mm", java.util.Locale.getDefault())
         return SyncResult(
             now(), source,
-            "alarm %02d:%02d → ".format(ah, am0) + results.joinToString(", "),
+            "alarm ${alarmFmt.format(java.util.Date(info.triggerTime))} → " + results.joinToString(", "),
             changed, true,
         )
     }
