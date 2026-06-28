@@ -51,12 +51,10 @@ object SyncLogic {
         if (info == null || !isTodayOrTomorrow(info.triggerTime)) {
             var changed = false
             prefs.wakeId?.let { id ->
-                if (client.isBehaviorEnabled(id) == true) changed = true
-                client.setBehaviorEnabled(id, false)
+                if (client.isBehaviorEnabled(id) == true) { client.setBehaviorEnabled(id, false); changed = true }
             }
             prefs.motionId?.let { id ->
-                if (client.isMotionAreaEnabled(id) == true) changed = true
-                client.setMotionAreaEnabled(id, false)
+                if (client.isMotionAreaEnabled(id) == true) { client.setMotionAreaEnabled(id, false); changed = true }
             }
             val why = if (info == null) "No alarm" else "Next alarm is later than tomorrow"
             return SyncResult(now(), source, "$why — disabled wake-up & motion", changed, true)
@@ -70,20 +68,18 @@ object SyncLogic {
 
         prefs.wakeId?.let { id ->
             val (h, m) = addMinutes(ah, am0, -prefs.leadMinutes)
-            if (client.getBehaviorTimeAt(id, HueClient.WAKE_UP_TIME_PATH) != (h to m) ||
-                client.isBehaviorEnabled(id) != true
-            ) changed = true
-            client.setBehaviorEnabled(id, true)
-            client.setWakeUpTime(id, h, m)
+            if (client.isBehaviorEnabled(id) != true) { client.setBehaviorEnabled(id, true); changed = true }
+            if (client.getBehaviorTimeAt(id, HueClient.WAKE_UP_TIME_PATH) != (h to m)) {
+                client.setWakeUpTime(id, h, m); changed = true
+            }
             results += "wake-up on → %02d:%02d".format(h, m)
         }
         prefs.motionId?.let { id ->
             val (h, m) = addMinutes(ah, am0, prefs.motionOffset)
-            if (client.getBehaviorTimeAt(id, HueClient.motionSlotTimePath(0)) != (h to m) ||
-                client.isMotionAreaEnabled(id) != true
-            ) changed = true
-            client.setMotionAreaEnabled(id, true)
-            client.setMotionSlotTime(id, 0, h, m)
+            if (client.isMotionAreaEnabled(id) != true) { client.setMotionAreaEnabled(id, true); changed = true }
+            if (client.getBehaviorTimeAt(id, HueClient.motionSlotTimePath(0)) != (h to m)) {
+                client.setMotionSlotTime(id, 0, h, m); changed = true
+            }
             results += "motion on, slot0 → %02d:%02d".format(h, m)
         }
 
